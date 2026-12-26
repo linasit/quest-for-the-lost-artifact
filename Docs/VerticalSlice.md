@@ -1,38 +1,49 @@
-# Vertical Slice Acceptance Criteria
+# Advanced Prototype Acceptance Criteria
 
 ## Scope
 
 - Unity 2022.3 LTS project.
 - Stylized 3D visuals made from colorful primitives.
-- One small island region with a path, trees, rocks, mountains, and ruin pillars.
-- Three selectable heroes with distinct stats.
-- Two guardians with chase and attack behavior.
-- One riddle puzzle and one side quest.
-- Immediate-mode UI for character selection, HUD, riddle choices, and restart.
+- One expanded island with jungle, ruins, ranger camp, and mountain boss arena.
+- Three selectable heroes with distinct stats and special abilities.
+- Two guardians and one boss with patrol, chase, and attack behavior.
+- Stamina, dodging, basic attacks, special attacks, XP, levels, and gold.
+- Main, side, and treasure quest tracks.
+- Three treasure chests and one riddle puzzle.
+- Pause menu and JSON save/load.
 
 ## Gameplay flow
 
-1. The player selects Warrior, Mage, or Rogue.
-2. The player moves around the island and attacks guardians with Space.
-3. The player presses E near the blue ranger to accept the side quest.
-4. The player defeats both guardians and returns to the ranger to complete the quest.
-5. The player presses E near the purple ancient rune and selects **Footsteps** as the answer.
-6. Completing both objectives reveals the artifact location and shows the completion panel.
+1. Select Warrior, Mage, or Rogue.
+2. Explore the island using WASD or arrow keys.
+3. Use Space for basic attacks, Q for the hero special, and Shift to dodge.
+4. Defeat guardians to earn XP and gold.
+5. Visit the blue ranger to accept and complete the side quest.
+6. Open three treasure chests to complete the treasure quest.
+7. Solve the ancient rune riddle with **Footsteps**.
+8. Defeat the Artifact Guardian in the mountain ruins.
+9. Complete the main quest after solving the rune and defeating the boss.
+10. Use F5 or the pause menu to save, and F9 to load.
 
 ## Acceptance checks
 
-- Each hero selection creates the correct health, movement speed, damage, range, and cooldown values.
-- Player movement stays within the island bounds.
-- Guardians chase a nearby player, deal damage, and deactivate when defeated.
-- The ranger quest cannot complete while a guardian remains active.
+- Each hero has the correct health, speed, damage, range, cooldown, and special ability.
+- Dodging consumes stamina and prevents damage during invulnerability.
+- Special abilities consume stamina and respect cooldowns.
+- Guardians patrol when the player is far away and chase when nearby.
+- The boss has more health, damage, and rewards than normal guardians.
+- Enemy defeats award XP and gold.
+- Leveling up increases maximum health and restores health and stamina.
+- The side quest cannot complete while a guardian remains active.
+- The treasure quest completes after all three chests are opened.
 - Incorrect riddle answers leave the puzzle unsolved.
-- The correct riddle answer solves the puzzle.
-- The completion panel appears only after both the puzzle and side quest are complete.
-- R reloads the main scene and resets the vertical slice.
+- The main quest completes only after both the rune and boss are completed.
+- Save/load restores hero stats, position, enemy states, chests, rune state, and quest states.
+- R reloads the main scene and resets the prototype.
 
-## Out of scope for this slice
+## Out of scope for this prototype
 
 - External character models, animations, audio, and music.
-- Save systems and persistent progression.
+- Online multiplayer and cloud saves.
 - Console builds and platform-specific packaging.
-- The full island, artifact sanctum, and remaining quest content.
+- The full island and remaining end-game content.

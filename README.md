@@ -1,42 +1,56 @@
 # Quest for the Lost Artifact
 
-A Unity stylized-3D vertical slice for **Quest for the Lost Artifact**, an action-adventure game set on a mystical island.
+An advanced Unity stylized-3D action-adventure prototype set on a mystical island.
 
 ## Run the prototype
 
 1. Open this folder with **Unity 2022.3 LTS** or a compatible newer Unity version.
-2. Allow Unity to generate any missing project settings or package lock files.
-3. Open `Assets/Scenes/Main.unity`.
-4. Enter Play Mode.
+2. Open `Assets/Scenes/Main.unity`.
+3. Enter Play Mode.
 
 The island and all visual assets are generated at runtime from Unity primitives, so no external art files are required.
 
 ## Controls
 
 - **WASD / arrow keys:** Move
-- **Space:** Attack
-- **E:** Interact with the ancient rune or ranger
+- **Space:** Basic attack
+- **Q:** Hero special ability
+- **Shift:** Dodge with brief invulnerability
+- **E:** Interact with runes, rangers, and treasure chests
+- **Esc:** Pause menu
+- **F5:** Save game
+- **F9:** Load game
 - **R:** Restart the scene
 
-## Vertical slice
+## Advanced prototype features
 
-1. Choose the Warrior, Mage, or Rogue. Each hero has different health, speed, damage, attack range, and attack cooldown.
-2. Explore the small 3D island and defeat two island guardians.
-3. Visit the ranger to accept and complete a side quest.
-4. Visit the ancient rune and answer its riddle: **The more you take, the more you leave behind. What am I?**
-5. Complete both the rune puzzle and side quest to reveal the artifact location.
+- Three heroes with distinct stats, attacks, and special abilities
+- Stamina, dodge invulnerability, attack cooldowns, and special cooldowns
+- Guardian patrol/chase AI and a stronger Artifact Guardian boss
+- XP, levels, increased maximum health, and gold rewards
+- Main, side, and treasure quest tracks
+- Three collectible treasure chests
+- Ancient rune riddle and artifact completion objective
+- Expanded island with jungle, ruins, ranger camp, and mountain boss arena
+- Pause menu with save, load, and restart
+- JSON save/load for hero stats, position, enemies, chests, runes, and quests
+
+## Save data
+
+Saves are stored as `quest_advanced_save.json` in Unity's `Application.persistentDataPath`. Use **F5** to save and **F9** to load. Loading a save created with a different hero requires restarting the scene first.
 
 ## Project structure
 
-- `Assets/Scripts/GameBootstrap.cs`: scene generation, interactions, quest flow, and UI
-- `Assets/Scripts/PlayerCharacter.cs`: movement, camera follow, health, and combat
-- `Assets/Scripts/EnemyCharacter.cs`: guardian chase and attack behavior
+- `Assets/Scripts/GameBootstrap.cs`: world generation, interactions, quest flow, UI, and save/load coordination
+- `Assets/Scripts/PlayerCharacter.cs`: movement, combat, stamina, dodge, specials, progression, and restoration
+- `Assets/Scripts/EnemyCharacter.cs`: guardian and boss AI, rewards, and restoration
+- `Assets/Scripts/QuestSystem.cs`: main, side, and treasure quest states
 - `Assets/Scripts/RunePuzzle.cs`: riddle validation and solved state
-- `Assets/Scripts/HeroDefinition.cs`: hero stats
-- `Assets/Scripts/SideQuest.cs`: side-quest state transitions
+- `Assets/Scripts/HeroDefinition.cs`: hero stats and ability definitions
+- `Assets/Scripts/GameSaveData.cs`: save data model and JSON persistence
 - `Assets/Scenes/Main.unity`: bootstrap scene
-- `Docs/VerticalSlice.md`: acceptance criteria and prototype scope
+- `Docs/VerticalSlice.md`: advanced prototype acceptance criteria
 
 ## Validation
 
-The sandbox does not include Unity or a C# compiler. Static project checks are run before delivery; open the project in Unity to compile scripts and play-test the vertical slice.
+C# scripts are checked with a local syntax parser and static project validation. Unity play-testing is still required to verify runtime behavior.

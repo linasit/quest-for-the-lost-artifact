@@ -24,12 +24,25 @@ public sealed class RunePuzzle : MonoBehaviour
         }
 
         IsSolved = true;
+        SetSolvedVisual();
+        return true;
+    }
 
+    public void Restore(bool solved)
+    {
+        IsSolved = solved;
+
+        if (IsSolved)
+        {
+            SetSolvedVisual();
+        }
+    }
+
+    private void SetSolvedVisual()
+    {
         if (runeRenderer != null)
         {
             runeRenderer.material.color = new Color(0.2f, 0.9f, 1f, 1f);
         }
-
-        return true;
     }
 }

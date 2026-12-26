@@ -22,16 +22,46 @@ public static class HeroDefinition
         }
     }
 
+    public static string Description(HeroType hero)
+    {
+        switch (hero)
+        {
+            case HeroType.Warrior:
+                return "High strength and defense";
+            case HeroType.Mage:
+                return "Spells and ranged attacks";
+            case HeroType.Rogue:
+                return "Stealth and agility";
+            default:
+                throw new System.ArgumentOutOfRangeException(nameof(hero));
+        }
+    }
+
+    public static string SpecialName(HeroType hero)
+    {
+        switch (hero)
+        {
+            case HeroType.Warrior:
+                return "Shockwave";
+            case HeroType.Mage:
+                return "Arcane Nova";
+            case HeroType.Rogue:
+                return "Shadow Dash";
+            default:
+                throw new System.ArgumentOutOfRangeException(nameof(hero));
+        }
+    }
+
     public static float MaxHealth(HeroType hero)
     {
         switch (hero)
         {
             case HeroType.Warrior:
-                return 120f;
+                return 140f;
             case HeroType.Mage:
-                return 80f;
-            case HeroType.Rogue:
                 return 90f;
+            case HeroType.Rogue:
+                return 100f;
             default:
                 throw new System.ArgumentOutOfRangeException(nameof(hero));
         }
@@ -57,11 +87,11 @@ public static class HeroDefinition
         switch (hero)
         {
             case HeroType.Warrior:
-                return 24f;
+                return 26f;
             case HeroType.Mage:
-                return 18f;
+                return 20f;
             case HeroType.Rogue:
-                return 12f;
+                return 14f;
             default:
                 throw new System.ArgumentOutOfRangeException(nameof(hero));
         }
@@ -74,9 +104,9 @@ public static class HeroDefinition
             case HeroType.Warrior:
                 return 2.2f;
             case HeroType.Mage:
-                return 5f;
+                return 5.5f;
             case HeroType.Rogue:
-                return 2f;
+                return 2.2f;
             default:
                 throw new System.ArgumentOutOfRangeException(nameof(hero));
         }
@@ -92,6 +122,36 @@ public static class HeroDefinition
                 return 0.8f;
             case HeroType.Rogue:
                 return 0.35f;
+            default:
+                throw new System.ArgumentOutOfRangeException(nameof(hero));
+        }
+    }
+
+    public static float SpecialDamage(HeroType hero)
+    {
+        switch (hero)
+        {
+            case HeroType.Warrior:
+                return 45f;
+            case HeroType.Mage:
+                return 40f;
+            case HeroType.Rogue:
+                return 35f;
+            default:
+                throw new System.ArgumentOutOfRangeException(nameof(hero));
+        }
+    }
+
+    public static float SpecialCooldown(HeroType hero)
+    {
+        switch (hero)
+        {
+            case HeroType.Warrior:
+                return 4f;
+            case HeroType.Mage:
+                return 3.5f;
+            case HeroType.Rogue:
+                return 2.5f;
             default:
                 throw new System.ArgumentOutOfRangeException(nameof(hero));
         }

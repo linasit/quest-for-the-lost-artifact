@@ -4,15 +4,19 @@ using UnityEngine.SceneManagement;
 
 public sealed class GameBootstrap : MonoBehaviour
 {
-    private readonly List<EnemyCharacter> guardians = new List<EnemyCharacter>();
-    private readonly SideQuest sideQuest = new SideQuest();
-    private readonly Vector3 rangerPosition = new Vector3(12f, 1f, -10f);
+    private readonly List<EnemyCharacter> enemies = new List<EnemyCharacter>();
+    private readonly List<GameObject> chests = new List<GameObject>();
+    private readonly QuestSystem quests = new QuestSystem();
+    private readonly Vector3 rangerPosition = new Vector3(14f, 1f, -12f);
 
     private PlayerCharacter player;
     private RunePuzzle runePuzzle;
     private bool showRiddle;
+    private bool paused;
     private bool sliceComplete;
+    private int chestsOpened;
     private string message = "Choose a hero to begin.";
+    private string region = "Island";
 
     private void Start()
     {
@@ -22,10 +26,14 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.R))
+        if (Input.GetKeyDown(KeyCode.F5))
         {
-            Restart();
-            return;
+            SaveGame(true);
+        }
+
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            LoadGame();
         }
 
         if (player == null)
@@ -33,30 +41,47 @@ public sealed class GameBootstrap : MonoBehaviour
             return;
         }
 
-        player.InputEnabled = !showRiddle && !player.IsDead && !sliceComplete;
+        if (Input.GetKeyDown(KeyCode.Escape) && !showRiddle && !player.IsDead && !sliceComplete)
+        {
+            paused = !paused;
+        }
 
-        if (Input.GetKeyDown(KeyCode.E) && !showRiddle && !player.IsDead && !sliceComplete)
+        if (Input.GetKeyDown(KeyCode.R) && !paused && !showRiddle)
+        {
+            Restart();
+            return;
+        }
+
+        bool inputBlocked = paused || showRiddle || player.IsDead || sliceComplete;
+        player.InputEnabled = !inputBlocked;
+
+        if (!inputBlocked && Input.GetKeyDown(KeyCode.E))
         {
             Interact();
         }
 
         if (player.IsDead)
         {
-            message = "You fell. Press R to restart.";
+            message = "You fell. Press R to restart or load a save.";
         }
         else if (sliceComplete)
         {
-            message = "Vertical slice complete! The artifact location is revealed.";
+            message = "Artifact claimed! The advanced prototype is complete.";
         }
+
+        UpdateRegion();
     }
 
     private void SelectHero(HeroType hero)
     {
         player = CreatePlayer(hero);
-        SpawnGuardians();
+        player.LeveledUp += OnPlayerLeveledUp;
+        quests.AcceptMainQuest();
+        SpawnEnemies();
         runePuzzle = CreateRunePuzzle();
         CreatePrimitive(PrimitiveType.Capsule, "Ranger", rangerPosition, Vector3.one, new Color(0.2f, 0.5f, 1f, 1f));
-        message = "Press E near the ancient rune or the ranger.";
+        CreateChests();
+        message = "Main quest accepted: awaken the rune and defeat the Artifact Guardian.";
     }
 
     private PlayerCharacter CreatePlayer(HeroType hero)
@@ -64,7 +89,7 @@ public sealed class GameBootstrap : MonoBehaviour
         GameObject playerObject = CreatePrimitive(
             PrimitiveType.Capsule,
             "Player - " + HeroDefinition.DisplayName(hero),
-            new Vector3(0f, 1f, 10f),
+            new Vector3(0f, 1f, 12f),
             Vector3.one,
             GetHeroColor(hero));
         PlayerCharacter character = playerObject.AddComponent<PlayerCharacter>();
@@ -72,23 +97,26 @@ public sealed class GameBootstrap : MonoBehaviour
         return character;
     }
 
-    private void SpawnGuardians()
+    private void SpawnEnemies()
     {
-        CreateGuardian(new Vector3(-6f, 1f, 0f));
-        CreateGuardian(new Vector3(6f, 1f, -2f));
+        CreateEnemy("guardian_jungle", new Vector3(-8f, 1f, 0f), false);
+        CreateEnemy("guardian_ruins", new Vector3(8f, 1f, -2f), false);
+        CreateEnemy("artifact_guardian", new Vector3(-18f, 1.5f, -18f), true);
     }
 
-    private void CreateGuardian(Vector3 position)
+    private void CreateEnemy(string id, Vector3 position, bool isBoss)
     {
+        Vector3 scale = isBoss ? new Vector3(1.5f, 1.5f, 1.5f) : Vector3.one;
+        Color color = isBoss ? new Color(0.45f, 0.05f, 0.05f, 1f) : new Color(0.8f, 0.2f, 0.15f, 1f);
         GameObject enemyObject = CreatePrimitive(
             PrimitiveType.Capsule,
-            "Island Guardian",
+            isBoss ? "Artifact Guardian" : "Island Guardian",
             position,
-            Vector3.one,
-            new Color(0.8f, 0.2f, 0.15f, 1f));
+            scale,
+            color);
         EnemyCharacter enemy = enemyObject.AddComponent<EnemyCharacter>();
-        enemy.Initialize(player, 30f);
-        guardians.Add(enemy);
+        enemy.Initialize(player, id, isBoss);
+        enemies.Add(enemy);
     }
 
     private RunePuzzle CreateRunePuzzle()
@@ -96,10 +124,17 @@ public sealed class GameBootstrap : MonoBehaviour
         GameObject runeObject = CreatePrimitive(
             PrimitiveType.Cube,
             "Ancient Rune",
-            new Vector3(-12f, 1f, -10f),
+            new Vector3(-14f, 1f, -10f),
             new Vector3(2f, 2f, 1f),
             new Color(0.55f, 0.25f, 0.8f, 1f));
         return runeObject.AddComponent<RunePuzzle>();
+    }
+
+    private void CreateChests()
+    {
+        chests.Add(CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", new Vector3(10f, 0.5f, 10f), Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f)));
+        chests.Add(CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", new Vector3(-10f, 0.5f, 12f), Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f)));
+        chests.Add(CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", new Vector3(16f, 0.5f, 2f), Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f)));
     }
 
     private void Interact()
@@ -112,25 +147,43 @@ public sealed class GameBootstrap : MonoBehaviour
             return;
         }
 
-        if (Vector3.Distance(player.transform.position, rangerPosition) > 3f)
+        if (Vector3.Distance(player.transform.position, rangerPosition) <= 3f)
         {
+            InteractWithRanger();
             return;
         }
 
-        if (sideQuest.State == QuestState.NotAccepted)
+        for (int i = 0; i < chests.Count; i++)
         {
-            sideQuest.Accept();
-            message = "Side quest accepted: defeat both island guardians.";
+            if (chests[i] != null && chests[i].activeSelf &&
+                Vector3.Distance(player.transform.position, chests[i].transform.position) <= 2.5f)
+            {
+                OpenChest(i);
+                return;
+            }
         }
-        else if (sideQuest.State == QuestState.Accepted)
+
+        message = "Nothing to interact with here.";
+    }
+
+    private void InteractWithRanger()
+    {
+        if (quests.SideQuest == QuestState.NotAccepted)
+        {
+            quests.AcceptSideQuest();
+            message = "Side quest accepted: defeat both island guardians and return.";
+        }
+        else if (quests.SideQuest == QuestState.Accepted)
         {
             int remaining = GuardiansRemaining();
 
             if (remaining == 0)
             {
-                sideQuest.Complete(remaining);
-                message = "Side quest complete: the ranger shares an artifact clue.";
-                CheckSliceComplete();
+                quests.CompleteSideQuest();
+                player.GainExperience(50);
+                player.AddGold(50);
+                message = "Side quest complete! Reward: 50 XP and 50 gold.";
+                SaveGame(false);
             }
             else
             {
@@ -139,8 +192,38 @@ public sealed class GameBootstrap : MonoBehaviour
         }
         else
         {
-            message = "The ranger: awaken the ancient rune to reveal the sanctum.";
+            message = "The Artifact Guardian waits in the mountain ruins.";
         }
+    }
+
+    private void OpenChest(int index)
+    {
+        GameObject chest = chests[index];
+
+        if (chest == null || !chest.activeSelf)
+        {
+            return;
+        }
+
+        chest.SetActive(false);
+        chestsOpened++;
+        quests.AcceptTreasureQuest();
+        player.GainExperience(20);
+        player.AddGold(25);
+
+        if (chestsOpened >= chests.Count)
+        {
+            quests.CompleteTreasureQuest();
+            player.GainExperience(75);
+            player.AddGold(100);
+            message = "Treasure quest complete! Reward: 75 XP and 100 gold.";
+        }
+        else
+        {
+            message = "Treasure found! Reward: 20 XP and 25 gold. Chests: " + chestsOpened + "/" + chests.Count;
+        }
+
+        SaveGame(false);
     }
 
     private void SubmitRiddleAnswer(string answer)
@@ -154,7 +237,7 @@ public sealed class GameBootstrap : MonoBehaviour
         {
             showRiddle = false;
             message = "The rune awakens. The sanctum path is open.";
-            CheckSliceComplete();
+            CheckMainQuest();
         }
         else
         {
@@ -162,12 +245,16 @@ public sealed class GameBootstrap : MonoBehaviour
         }
     }
 
-    private void CheckSliceComplete()
+    private void CheckMainQuest()
     {
-        if (runePuzzle != null && runePuzzle.IsSolved && sideQuest.State == QuestState.Completed)
+        if (quests.MainQuest == QuestState.Accepted && runePuzzle != null && runePuzzle.IsSolved && BossDefeated())
         {
+            quests.CompleteMainQuest();
+            player.GainExperience(100);
+            player.AddGold(100);
             sliceComplete = true;
-            message = "Vertical slice complete! The artifact location is revealed.";
+            message = "Artifact claimed! Reward: 100 XP and 100 gold.";
+            SaveGame(false);
         }
     }
 
@@ -175,15 +262,183 @@ public sealed class GameBootstrap : MonoBehaviour
     {
         int remaining = 0;
 
-        foreach (EnemyCharacter guardian in guardians)
+        foreach (EnemyCharacter enemy in enemies)
         {
-            if (guardian != null && !guardian.IsDead)
+            if (enemy != null && !enemy.IsBoss && !enemy.IsDead)
             {
                 remaining++;
             }
         }
 
         return remaining;
+    }
+
+    private bool BossDefeated()
+    {
+        foreach (EnemyCharacter enemy in enemies)
+        {
+            if (enemy != null && enemy.IsBoss && enemy.IsDead)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void OnPlayerLeveledUp(int level)
+    {
+        message = "Level up! You are now level " + level + ".";
+        SaveGame(false);
+    }
+
+    private void SaveGame(bool showMessage)
+    {
+        if (player == null)
+        {
+            if (showMessage)
+            {
+                message = "Choose a hero before saving.";
+            }
+
+            return;
+        }
+
+        GameSaveData data = new GameSaveData();
+        data.Hero = player.Hero.ToString();
+        data.PlayerX = player.transform.position.x;
+        data.PlayerY = player.transform.position.y;
+        data.PlayerZ = player.transform.position.z;
+        data.Health = player.Health;
+        data.Stamina = player.Stamina;
+        data.Level = player.Level;
+        data.Experience = player.Experience;
+        data.Gold = player.Gold;
+        data.RuneSolved = runePuzzle != null && runePuzzle.IsSolved;
+        data.MainQuestState = (int)quests.MainQuest;
+        data.SideQuestState = (int)quests.SideQuest;
+        data.TreasureQuestState = (int)quests.TreasureQuest;
+        data.ChestsOpened = chestsOpened;
+        data.SliceComplete = sliceComplete;
+        data.OpenedChests = GetOpenedChests();
+        data.DeadEnemies = GetDeadEnemyIds();
+
+        if (GameSaveManager.Save(data))
+        {
+            if (showMessage)
+            {
+                message = "Game saved.";
+            }
+        }
+        else if (showMessage)
+        {
+            message = "Unable to save game.";
+        }
+    }
+
+    private void LoadGame()
+    {
+        GameSaveData data;
+
+        if (!GameSaveManager.TryLoad(out data))
+        {
+            message = "No save found.";
+            return;
+        }
+
+        HeroType hero;
+
+        if (!System.Enum.TryParse<HeroType>(data.Hero, out hero))
+        {
+            message = "Save data is invalid.";
+            return;
+        }
+
+        if (player == null)
+        {
+            SelectHero(hero);
+        }
+        else if (player.Hero != hero)
+        {
+            message = "Restart to load a different hero.";
+            return;
+        }
+
+        player.Restore(data.Health, data.Stamina, data.Level, data.Experience, data.Gold, new Vector3(data.PlayerX, data.PlayerY, data.PlayerZ));
+        quests.Restore((QuestState)data.MainQuestState, (QuestState)data.SideQuestState, (QuestState)data.TreasureQuestState);
+
+        if (runePuzzle != null)
+        {
+            runePuzzle.Restore(data.RuneSolved);
+        }
+
+        chestsOpened = data.ChestsOpened;
+        bool[] openedChests = data.OpenedChests;
+
+        for (int i = 0; i < chests.Count; i++)
+        {
+            if (chests[i] == null)
+            {
+                continue;
+            }
+
+            bool opened = openedChests != null && i < openedChests.Length && openedChests[i];
+            chests[i].SetActive(!opened);
+        }
+
+        string[] deadEnemies = data.DeadEnemies;
+
+        foreach (EnemyCharacter enemy in enemies)
+        {
+            bool dead = false;
+
+            if (deadEnemies != null)
+            {
+                for (int i = 0; i < deadEnemies.Length; i++)
+                {
+                    if (deadEnemies[i] == enemy.EnemyId)
+                    {
+                        dead = true;
+                        break;
+                    }
+                }
+            }
+
+            enemy.Restore(dead);
+        }
+
+        sliceComplete = data.SliceComplete;
+        paused = false;
+        showRiddle = false;
+        CheckMainQuest();
+        message = sliceComplete ? "Artifact claimed! Game loaded." : "Game loaded.";
+    }
+
+    private string[] GetDeadEnemyIds()
+    {
+        List<string> ids = new List<string>();
+
+        foreach (EnemyCharacter enemy in enemies)
+        {
+            if (enemy != null && enemy.IsDead)
+            {
+                ids.Add(enemy.EnemyId);
+            }
+        }
+
+        return ids.ToArray();
+    }
+
+    private bool[] GetOpenedChests()
+    {
+        bool[] opened = new bool[chests.Count];
+
+        for (int i = 0; i < chests.Count; i++)
+        {
+            opened[i] = chests[i] == null || !chests[i].activeSelf;
+        }
+
+        return opened;
     }
 
     private void Restart()
@@ -210,28 +465,33 @@ public sealed class GameBootstrap : MonoBehaviour
         Light sun = sunObject.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.intensity = 1.1f;
+        sun.shadows = LightShadows.Soft;
         sunObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
-        CreatePrimitive(PrimitiveType.Cube, "Water", new Vector3(0f, -0.7f, 0f), new Vector3(70f, 0.2f, 70f), new Color(0.08f, 0.4f, 0.65f, 1f));
-        CreatePrimitive(PrimitiveType.Cube, "Island", new Vector3(0f, -0.25f, 0f), new Vector3(38f, 0.5f, 38f), new Color(0.3f, 0.65f, 0.3f, 1f));
-        CreatePrimitive(PrimitiveType.Cube, "Path", new Vector3(0f, 0.03f, 0f), new Vector3(4f, 0.06f, 30f), new Color(0.65f, 0.55f, 0.35f, 1f));
+        CreatePrimitive(PrimitiveType.Cube, "Water", new Vector3(0f, -0.7f, 0f), new Vector3(80f, 0.2f, 80f), new Color(0.08f, 0.4f, 0.65f, 1f));
+        CreatePrimitive(PrimitiveType.Cube, "Island", new Vector3(0f, -0.25f, 0f), new Vector3(50f, 0.5f, 50f), new Color(0.3f, 0.65f, 0.3f, 1f));
+        CreatePrimitive(PrimitiveType.Cube, "Path", new Vector3(0f, 0.03f, 0f), new Vector3(4f, 0.06f, 40f), new Color(0.65f, 0.55f, 0.35f, 1f));
+        CreatePrimitive(PrimitiveType.Cube, "Boss Arena", new Vector3(-18f, 0.02f, -18f), new Vector3(12f, 0.08f, 12f), new Color(0.3f, 0.3f, 0.35f, 1f));
+        CreatePrimitive(PrimitiveType.Cube, "Ranger Camp", new Vector3(14f, 0.1f, -14f), new Vector3(4f, 0.2f, 4f), new Color(0.45f, 0.3f, 0.15f, 1f));
 
-        CreateTree(-14f, 10f);
-        CreateTree(14f, 10f);
-        CreateTree(-15f, -2f);
-        CreateTree(15f, 4f);
-        CreateTree(-5f, -15f);
-        CreateTree(6f, -15f);
+        CreateTree(-18f, 14f);
+        CreateTree(18f, 14f);
+        CreateTree(-20f, 2f);
+        CreateTree(20f, 6f);
+        CreateTree(-8f, -18f);
+        CreateTree(8f, -18f);
+        CreateTree(-16f, 8f);
+        CreateTree(16f, -8f);
 
         CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(-8f, 0.5f, 12f), new Vector3(2f, 1f, 2f), new Color(0.45f, 0.45f, 0.45f, 1f));
         CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(9f, 0.5f, 8f), new Vector3(2.5f, 1f, 2f), new Color(0.5f, 0.5f, 0.5f, 1f));
-        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(-16f, 3f, -16f), new Vector3(6f, 6f, 6f), new Color(0.35f, 0.35f, 0.4f, 1f));
-        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(16f, 3f, -16f), new Vector3(6f, 6f, 6f), new Color(0.4f, 0.4f, 0.45f, 1f));
+        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(-22f, 3f, -22f), new Vector3(6f, 6f, 6f), new Color(0.35f, 0.35f, 0.4f, 1f));
+        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(22f, 3f, -22f), new Vector3(6f, 6f, 6f), new Color(0.4f, 0.4f, 0.45f, 1f));
 
-        CreateRuinPillar(-14f, -8f);
-        CreateRuinPillar(-10f, -8f);
-        CreateRuinPillar(-14f, -12f);
-        CreateRuinPillar(-10f, -12f);
+        CreateRuinPillar(-16f, -8f);
+        CreateRuinPillar(-12f, -8f);
+        CreateRuinPillar(-16f, -12f);
+        CreateRuinPillar(-12f, -12f);
     }
 
     private void CreateTree(float x, float z)
@@ -280,6 +540,28 @@ public sealed class GameBootstrap : MonoBehaviour
         }
     }
 
+    private void UpdateRegion()
+    {
+        Vector3 position = player.transform.position;
+
+        if (position.x < -10f && position.z < -10f)
+        {
+            region = "Mountain Ruins";
+        }
+        else if (position.z > 8f)
+        {
+            region = "Jungle Shore";
+        }
+        else if (position.x > 10f)
+        {
+            region = "Ranger Camp";
+        }
+        else
+        {
+            region = "Ancient Ruins";
+        }
+    }
+
     private void OnGUI()
     {
         if (player == null)
@@ -288,17 +570,19 @@ public sealed class GameBootstrap : MonoBehaviour
             return;
         }
 
-        GUI.Box(new Rect(10f, 10f, 370f, 125f), GUIContent.none);
-        string hud = "Hero: " + HeroDefinition.DisplayName(player.Hero) +
-            "\nHealth: " + player.Health.ToString("0") + "/" + HeroDefinition.MaxHealth(player.Hero).ToString("0") +
-            "\nGuardians remaining: " + GuardiansRemaining() +
-            "\nSide quest: " + sideQuest.State;
-        GUI.Label(new Rect(20f, 20f, 350f, 105f), hud);
+        DrawHUD();
+        DrawQuestTracker();
+        GUI.Label(new Rect(10f, Screen.height - 115f, Screen.width - 20f, 30f), "WASD move | Space attack | Q special | Shift dodge | E interact | Esc menu | F5 save | F9 load");
         GUI.Label(new Rect(10f, Screen.height - 80f, Screen.width - 20f, 70f), message);
 
         if (showRiddle)
         {
             DrawRiddle();
+        }
+
+        if (paused)
+        {
+            DrawPauseMenu();
         }
 
         if (player.IsDead || sliceComplete)
@@ -309,30 +593,58 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private void DrawCharacterSelection()
     {
-        float width = 560f;
-        float height = 330f;
+        float width = 600f;
+        float height = 400f;
         Rect panel = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-        GUI.Box(panel, "Quest for the Lost Artifact");
+        GUI.Box(panel, "Quest for the Lost Artifact - Advanced Prototype");
         GUI.Label(new Rect(panel.x + 20f, panel.y + 45f, panel.width - 40f, 30f), "Choose your hero");
 
         float y = panel.y + 90f;
 
-        if (GUI.Button(new Rect(panel.x + 25f, y, 160f, 120f), "Warrior\nHigh strength and defense"))
+        if (GUI.Button(new Rect(panel.x + 25f, y, 170f, 120f), "Warrior\n" + HeroDefinition.Description(HeroType.Warrior) + "\nSpecial: " + HeroDefinition.SpecialName(HeroType.Warrior)))
         {
             SelectHero(HeroType.Warrior);
         }
 
-        if (GUI.Button(new Rect(panel.x + 200f, y, 160f, 120f), "Mage\nSpells and ranged attacks"))
+        if (GUI.Button(new Rect(panel.x + 215f, y, 170f, 120f), "Mage\n" + HeroDefinition.Description(HeroType.Mage) + "\nSpecial: " + HeroDefinition.SpecialName(HeroType.Mage)))
         {
             SelectHero(HeroType.Mage);
         }
 
-        if (GUI.Button(new Rect(panel.x + 375f, y, 160f, 120f), "Rogue\nStealth and agility"))
+        if (GUI.Button(new Rect(panel.x + 405f, y, 170f, 120f), "Rogue\n" + HeroDefinition.Description(HeroType.Rogue) + "\nSpecial: " + HeroDefinition.SpecialName(HeroType.Rogue)))
         {
             SelectHero(HeroType.Rogue);
         }
 
-        GUI.Label(new Rect(panel.x + 25f, panel.y + 240f, panel.width - 50f, 50f), "WASD / arrows to move. Space to attack. E to interact.");
+        GUI.Label(new Rect(panel.x + 25f, panel.y + 235f, panel.width - 50f, 50f), "WASD move. Space attack. Q special. Shift dodge. E interact.");
+
+        if (GameSaveManager.Exists() && GUI.Button(new Rect(panel.x + 200f, panel.y + 305f, 200f, 40f), "Load Save (F9)"))
+        {
+            LoadGame();
+        }
+    }
+
+    private void DrawHUD()
+    {
+        GUI.Box(new Rect(10f, 10f, 430f, 170f), GUIContent.none);
+        string hud = "Hero: " + HeroDefinition.DisplayName(player.Hero) + "  Level: " + player.Level +
+            "\nHealth: " + player.Health.ToString("0") + "/" + player.MaxHealth.ToString("0") +
+            "  Stamina: " + player.Stamina.ToString("0") + "/" + player.MaxStamina.ToString("0") +
+            "\nXP: " + player.Experience + "/" + player.ExperienceRequired + "  Gold: " + player.Gold +
+            "\nRegion: " + region;
+        GUI.Label(new Rect(20f, 20f, 410f, 150f), hud);
+    }
+
+    private void DrawQuestTracker()
+    {
+        float x = Screen.width - 330f;
+        GUI.Box(new Rect(x, 10f, 320f, 150f), GUIContent.none);
+        string tracker = "Main: " + quests.MainQuest +
+            "\nSide: " + quests.SideQuest +
+            "\nTreasure: " + quests.TreasureQuest +
+            "\nChests: " + chestsOpened + "/" + chests.Count +
+            "\nGuardians: " + GuardiansRemaining();
+        GUI.Label(new Rect(x + 10f, 20f, 300f, 130f), tracker);
     }
 
     private void DrawRiddle()
@@ -361,15 +673,43 @@ public sealed class GameBootstrap : MonoBehaviour
         GUI.Label(new Rect(panel.x + 20f, panel.y + 195f, panel.width - 40f, 50f), message);
     }
 
-    private void DrawEndPanel()
+    private void DrawPauseMenu()
     {
         float width = 360f;
-        float height = 140f;
+        float height = 260f;
         Rect panel = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-        GUI.Box(panel, sliceComplete ? "Vertical Slice Complete" : "Game Over");
-        GUI.Label(new Rect(panel.x + 20f, panel.y + 45f, panel.width - 40f, 30f), sliceComplete ? "Artifact location revealed." : "Your hero has fallen.");
+        GUI.Box(panel, "Paused");
 
-        if (GUI.Button(new Rect(panel.x + 80f, panel.y + 85f, 200f, 40f), "Restart (R)"))
+        if (GUI.Button(new Rect(panel.x + 80f, panel.y + 55f, 200f, 40f), "Resume"))
+        {
+            paused = false;
+        }
+
+        if (GUI.Button(new Rect(panel.x + 80f, panel.y + 105f, 200f, 40f), "Save (F5)"))
+        {
+            SaveGame(true);
+        }
+
+        if (GUI.Button(new Rect(panel.x + 80f, panel.y + 155f, 200f, 40f), "Load (F9)"))
+        {
+            LoadGame();
+        }
+
+        if (GUI.Button(new Rect(panel.x + 80f, panel.y + 205f, 200f, 40f), "Restart"))
+        {
+            Restart();
+        }
+    }
+
+    private void DrawEndPanel()
+    {
+        float width = 420f;
+        float height = 160f;
+        Rect panel = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
+        GUI.Box(panel, sliceComplete ? "Artifact Claimed" : "Game Over");
+        GUI.Label(new Rect(panel.x + 20f, panel.y + 45f, panel.width - 40f, 30f), sliceComplete ? "The legendary artifact is yours." : "Your hero has fallen.");
+
+        if (GUI.Button(new Rect(panel.x + 110f, panel.y + 95f, 200f, 40f), "Restart (R)"))
         {
             Restart();
         }
