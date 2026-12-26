@@ -225,8 +225,8 @@ public sealed class GameBootstrap : MonoBehaviour
 
         CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(-8f, 0.5f, 12f), new Vector3(2f, 1f, 2f), new Color(0.45f, 0.45f, 0.45f, 1f));
         CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(9f, 0.5f, 8f), new Vector3(2.5f, 1f, 2f), new Color(0.5f, 0.5f, 0.5f, 1f));
-        CreatePrimitive(PrimitiveType.Cone, "Mountain", new Vector3(-16f, 3f, -16f), new Vector3(6f, 6f, 6f), new Color(0.35f, 0.35f, 0.4f, 1f));
-        CreatePrimitive(PrimitiveType.Cone, "Mountain", new Vector3(16f, 3f, -16f), new Vector3(6f, 6f, 6f), new Color(0.4f, 0.4f, 0.45f, 1f));
+        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(-16f, 3f, -16f), new Vector3(6f, 6f, 6f), new Color(0.35f, 0.35f, 0.4f, 1f));
+        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(16f, 3f, -16f), new Vector3(6f, 6f, 6f), new Color(0.4f, 0.4f, 0.45f, 1f));
 
         CreateRuinPillar(-14f, -8f);
         CreateRuinPillar(-10f, -8f);
