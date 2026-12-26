@@ -79,7 +79,7 @@ public sealed class GameBootstrap : MonoBehaviour
         quests.AcceptMainQuest();
         SpawnEnemies();
         runePuzzle = CreateRunePuzzle();
-        CreatePrimitive(PrimitiveType.Capsule, "Ranger", rangerPosition, Vector3.one, new Color(0.2f, 0.5f, 1f, 1f));
+        CreateRanger();
         CreateChests();
         message = "Main quest accepted: awaken the rune and defeat the Artifact Guardian.";
     }
@@ -92,6 +92,11 @@ public sealed class GameBootstrap : MonoBehaviour
             new Vector3(0f, 1f, 12f),
             Vector3.one,
             GetHeroColor(hero));
+        GameObject model = ModelAssetLoader.Load(
+            "Models/hero_" + hero.ToString().ToLowerInvariant(),
+            Vector3.zero,
+            new Vector3(0.8f, 0.8f, 0.8f));
+        AttachModel(playerObject, model, -1f);
         PlayerCharacter character = playerObject.AddComponent<PlayerCharacter>();
         character.Initialize(hero);
         return character;
@@ -114,6 +119,10 @@ public sealed class GameBootstrap : MonoBehaviour
             position,
             scale,
             color);
+        string modelPath = isBoss ? "Models/enemy_boss" : "Models/enemy_guardian";
+        float modelScale = isBoss ? 1.2f : 0.8f;
+        GameObject model = ModelAssetLoader.Load(modelPath, Vector3.zero, new Vector3(modelScale, modelScale, modelScale));
+        AttachModel(enemyObject, model, isBoss ? -1.5f : -1f);
         EnemyCharacter enemy = enemyObject.AddComponent<EnemyCharacter>();
         enemy.Initialize(player, id, isBoss);
         enemies.Add(enemy);
@@ -132,9 +141,46 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private void CreateChests()
     {
-        chests.Add(CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", new Vector3(10f, 0.5f, 10f), Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f)));
-        chests.Add(CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", new Vector3(-10f, 0.5f, 12f), Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f)));
-        chests.Add(CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", new Vector3(16f, 0.5f, 2f), Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f)));
+        chests.Add(CreateChest(new Vector3(10f, 0.5f, 10f)));
+        chests.Add(CreateChest(new Vector3(-10f, 0.5f, 12f)));
+        chests.Add(CreateChest(new Vector3(16f, 0.5f, 2f)));
+    }
+
+    private void CreateRanger()
+    {
+        GameObject rangerObject = CreatePrimitive(PrimitiveType.Capsule, "Ranger", rangerPosition, Vector3.one, new Color(0.2f, 0.5f, 1f, 1f));
+        GameObject model = ModelAssetLoader.Load("Models/ranger", Vector3.zero, new Vector3(0.8f, 0.8f, 0.8f));
+        AttachModel(rangerObject, model, -1f);
+    }
+
+    private GameObject CreateChest(Vector3 position)
+    {
+        GameObject chest = ModelAssetLoader.Load("Models/treasure_chest", new Vector3(position.x, 0f, position.z), Vector3.one);
+
+        if (chest == null)
+        {
+            chest = CreatePrimitive(PrimitiveType.Cube, "Treasure Chest", position, Vector3.one, new Color(0.55f, 0.35f, 0.1f, 1f));
+        }
+
+        return chest;
+    }
+
+    private void AttachModel(GameObject root, GameObject model, float localY)
+    {
+        if (model == null)
+        {
+            return;
+        }
+
+        Renderer objectRenderer = root.GetComponent<Renderer>();
+
+        if (objectRenderer != null)
+        {
+            objectRenderer.enabled = false;
+        }
+
+        model.transform.SetParent(root.transform, false);
+        model.transform.localPosition = new Vector3(0f, localY, 0f);
     }
 
     private void Interact()
@@ -483,10 +529,32 @@ public sealed class GameBootstrap : MonoBehaviour
         CreateTree(-16f, 8f);
         CreateTree(16f, -8f);
 
-        CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(-8f, 0.5f, 12f), new Vector3(2f, 1f, 2f), new Color(0.45f, 0.45f, 0.45f, 1f));
-        CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(9f, 0.5f, 8f), new Vector3(2.5f, 1f, 2f), new Color(0.5f, 0.5f, 0.5f, 1f));
-        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(-22f, 3f, -22f), new Vector3(6f, 6f, 6f), new Color(0.35f, 0.35f, 0.4f, 1f));
-        CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(22f, 3f, -22f), new Vector3(6f, 6f, 6f), new Color(0.4f, 0.4f, 0.45f, 1f));
+        if (ModelAssetLoader.Load("Models/rock", new Vector3(-8f, 0f, 12f), Vector3.one) == null)
+        {
+            CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(-8f, 0.5f, 12f), new Vector3(2f, 1f, 2f), new Color(0.45f, 0.45f, 0.45f, 1f));
+        }
+
+        if (ModelAssetLoader.Load("Models/rock_small", new Vector3(9f, 0f, 8f), Vector3.one) == null)
+        {
+            CreatePrimitive(PrimitiveType.Sphere, "Rock", new Vector3(9f, 0.5f, 8f), new Vector3(2.5f, 1f, 2f), new Color(0.5f, 0.5f, 0.5f, 1f));
+        }
+
+        if (ModelAssetLoader.Load("Models/cliff", new Vector3(-22f, 0f, -22f), new Vector3(1.5f, 1.5f, 1.5f)) == null)
+        {
+            CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(-22f, 3f, -22f), new Vector3(6f, 6f, 6f), new Color(0.35f, 0.35f, 0.4f, 1f));
+        }
+
+        if (ModelAssetLoader.Load("Models/cliff", new Vector3(22f, 0f, -22f), new Vector3(1.5f, 1.5f, 1.5f)) == null)
+        {
+            CreatePrimitive(PrimitiveType.Sphere, "Mountain", new Vector3(22f, 3f, -22f), new Vector3(6f, 6f, 6f), new Color(0.4f, 0.4f, 0.45f, 1f));
+        }
+
+        ModelAssetLoader.Load("Models/bush", new Vector3(-12f, 0f, 6f), Vector3.one);
+        ModelAssetLoader.Load("Models/bush", new Vector3(12f, 0f, -6f), Vector3.one);
+        ModelAssetLoader.Load("Models/lantern", new Vector3(12f, 0f, -12f), Vector3.one);
+        ModelAssetLoader.Load("Models/lantern", new Vector3(-12f, 0f, -10f), Vector3.one);
+        ModelAssetLoader.Load("Models/barrel", new Vector3(13f, 0f, -13f), Vector3.one);
+        ModelAssetLoader.Load("Models/pillar", new Vector3(14f, 0f, -10f), Vector3.one);
 
         CreateRuinPillar(-16f, -8f);
         CreateRuinPillar(-12f, -8f);
@@ -496,12 +564,26 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private void CreateTree(float x, float z)
     {
+        GameObject tree = ModelAssetLoader.Load("Models/tree", new Vector3(x, 0f, z), Vector3.one);
+
+        if (tree != null)
+        {
+            return;
+        }
+
         CreatePrimitive(PrimitiveType.Cylinder, "Tree Trunk", new Vector3(x, 1.5f, z), new Vector3(0.5f, 1.5f, 0.5f), new Color(0.35f, 0.2f, 0.1f, 1f));
         CreatePrimitive(PrimitiveType.Sphere, "Leaves", new Vector3(x, 3.5f, z), new Vector3(3f, 3f, 3f), new Color(0.1f, 0.5f, 0.15f, 1f));
     }
 
     private void CreateRuinPillar(float x, float z)
     {
+        GameObject pillar = ModelAssetLoader.Load("Models/column", new Vector3(x, 0f, z), Vector3.one);
+
+        if (pillar != null)
+        {
+            return;
+        }
+
         CreatePrimitive(PrimitiveType.Cylinder, "Ruin Pillar", new Vector3(x, 2f, z), new Vector3(1f, 2f, 1f), new Color(0.55f, 0.52f, 0.48f, 1f));
     }
 

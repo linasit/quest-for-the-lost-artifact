@@ -8,7 +8,7 @@ An advanced Unity stylized-3D action-adventure prototype set on a mystical islan
 2. Open `Assets/Scenes/Main.unity`.
 3. Enter Play Mode.
 
-The island and all visual assets are generated at runtime from Unity primitives, so no external art files are required.
+The island uses CC0 Kenney models and textures included in `Assets/Resources`. A runtime loader builds the meshes and materials when Play Mode starts. Unity will generate individual import settings and `.meta` files for these assets on first open.
 
 ## Controls
 
@@ -48,6 +48,9 @@ Saves are stored as `quest_advanced_save.json` in Unity's `Application.persisten
 - `Assets/Scripts/RunePuzzle.cs`: riddle validation and solved state
 - `Assets/Scripts/HeroDefinition.cs`: hero stats and ability definitions
 - `Assets/Scripts/GameSaveData.cs`: save data model and JSON persistence
+- `Assets/Scripts/ModelAssetLoader.cs`: runtime mesh and texture loading for CC0 models
+- `Assets/Resources`: CC0 Kenney models and textures
+- `LICENSES.md`: asset license and source information
 - `Assets/Scenes/Main.unity`: bootstrap scene
 - `Docs/VerticalSlice.md`: advanced prototype acceptance criteria
 
