@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 19
+  m_ProductName: Quest for the Lost Artifact
+  m_CompanyName: QuestForTheLostArtifact
+  m_ProductGUID: 0f8f3f2a6b4c4d8e9a0b1c2d3e4f8001
+  m_ApplicationIdentifier: com.questforthelostartifact.game
+  m_BundleIdentifier: com.questforthelostartifact.game
+  m_DefaultScreenWidth: 1280
+  m_DefaultScreenHeight: 720
+  m_ResizableWindow: 1
