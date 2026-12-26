@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!47 &1
+QualitySettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 5
+  m_CurrentQuality: 0
+  m_QualitySettings:
+  - serializedVersion: 2
+    name: Fast
+    pixelLightCount: 2
+    shadows: 0
+    shadowResolution: 2
+    shadowProjection: 1
+    shadowCascades: 0
+    shadowDistance: 50
+    shadowNearPlaneOffset: 2
+    shadowCascade2Split: 0.25
+    shadowCascade4Split: {x: 0.25, y: 0.5, z: 0.75}
+    shadowmaskMode: 0
+    skinWeights: 2
+    textureQuality: 1
+    anisotropicTextures: 1
+    antiAliasing: 0
+    softParticles: 0
+    softVegetation: 0
+    realtimeReflectionProbes: 0
+    billboardsFaceCameraPosition: 0
+    vSyncCount: 0
+    lodBias: 1
+    maximumLODLevel: 0
+    streamingMipmapsActive: 0
+    streamingMipmapsAddAllCameras: 0
+    streamingMipmapsMemoryBudget: 512
+    streamingMipmapsRenderersPerFrame: 512
