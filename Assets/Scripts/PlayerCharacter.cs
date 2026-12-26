@@ -10,6 +10,10 @@ public sealed class PlayerCharacter : MonoBehaviour
     public int Level { get; private set; }
     public int Experience { get; private set; }
     public int Gold { get; private set; }
+    public int WeaponTier { get; private set; }
+    public int ArmorTier { get; private set; }
+    public int Potions { get; private set; }
+    public int ArtifactClues { get; private set; }
     public bool IsDead { get; private set; }
     public bool InputEnabled { get; set; }
     public int ExperienceRequired { get { return 100 * Level; } }
@@ -32,6 +36,10 @@ public sealed class PlayerCharacter : MonoBehaviour
         Level = 1;
         Experience = 0;
         Gold = 0;
+        WeaponTier = 0;
+        ArmorTier = 0;
+        Potions = 1;
+        ArtifactClues = 0;
         MaxStamina = 100f;
         MaxHealth = HeroDefinition.MaxHealth(hero);
         Health = MaxHealth;
@@ -156,8 +164,9 @@ public sealed class PlayerCharacter : MonoBehaviour
     private void Attack()
     {
         attackCooldown = HeroDefinition.AttackCooldown(Hero);
-        float damage = HeroDefinition.AttackDamage(Hero) * (1f + 0.15f * (Level - 1));
+        float damage = HeroDefinition.AttackDamage(Hero) * (1f + 0.15f * (Level - 1) + 0.25f * WeaponTier);
         DamageEnemies(transform.position, HeroDefinition.AttackRange(Hero), damage);
+        SoundManager.Play("attack");
     }
 
     private void SpecialAttack()
@@ -170,7 +179,8 @@ public sealed class PlayerCharacter : MonoBehaviour
         Stamina -= 30f;
         staminaRegenDelay = 1f;
         specialCooldown = HeroDefinition.SpecialCooldown(Hero);
-        float damage = HeroDefinition.SpecialDamage(Hero) * (1f + 0.15f * (Level - 1));
+        float damage = HeroDefinition.SpecialDamage(Hero) * (1f + 0.15f * (Level - 1) + 0.25f * WeaponTier);
+        SoundManager.Play("special");
 
         if (Hero == HeroType.Rogue)
         {
@@ -229,6 +239,48 @@ public sealed class PlayerCharacter : MonoBehaviour
         Gold += amount;
     }
 
+    public void AddPotion(int amount)
+    {
+        Potions += amount;
+    }
+
+    public void AddArtifactClue()
+    {
+        ArtifactClues++;
+    }
+
+    public void EquipWeapon(int tier)
+    {
+        if (tier > WeaponTier)
+        {
+            WeaponTier = tier;
+        }
+    }
+
+    public void EquipArmor(int tier)
+    {
+        if (tier > ArmorTier)
+        {
+            int difference = tier - ArmorTier;
+            ArmorTier = tier;
+            MaxHealth += 20f * difference;
+            Health += 20f * difference;
+        }
+    }
+
+    public bool UsePotion()
+    {
+        if (Potions <= 0 || (Health >= MaxHealth && Stamina >= MaxStamina))
+        {
+            return false;
+        }
+
+        Potions--;
+        Health = MaxHealth;
+        Stamina = MaxStamina;
+        return true;
+    }
+
     public void TakeDamage(float amount)
     {
         if (IsDead || invulnerabilityTimer > 0f)
@@ -236,7 +288,9 @@ public sealed class PlayerCharacter : MonoBehaviour
             return;
         }
 
-        Health = Mathf.Max(0f, Health - amount);
+        float reduction = Mathf.Max(0.2f, 1f - 0.1f * ArmorTier);
+        Health = Mathf.Max(0f, Health - amount * reduction);
+        SoundManager.Play("hit");
 
         if (Health <= 0f)
         {
@@ -245,12 +299,16 @@ public sealed class PlayerCharacter : MonoBehaviour
         }
     }
 
-    public void Restore(float health, float stamina, int level, int experience, int gold, Vector3 position)
+    public void Restore(float health, float stamina, int level, int experience, int gold, int weaponTier, int armorTier, int potions, int artifactClues, Vector3 position)
     {
         Level = Mathf.Max(1, level);
         Experience = Mathf.Max(0, experience);
         Gold = Mathf.Max(0, gold);
-        MaxHealth = HeroDefinition.MaxHealth(Hero) + 15f * (Level - 1);
+        WeaponTier = Mathf.Max(0, weaponTier);
+        ArmorTier = Mathf.Max(0, armorTier);
+        Potions = Mathf.Max(0, potions);
+        ArtifactClues = Mathf.Max(0, artifactClues);
+        MaxHealth = HeroDefinition.MaxHealth(Hero) + 15f * (Level - 1) + 20f * ArmorTier;
         Health = Mathf.Clamp(health, 1f, MaxHealth);
         Stamina = Mathf.Clamp(stamina, 0f, MaxStamina);
         ClampPosition(ref position);

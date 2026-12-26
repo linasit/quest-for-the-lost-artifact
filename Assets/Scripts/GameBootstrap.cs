@@ -60,6 +60,19 @@ public sealed class GameBootstrap : MonoBehaviour
             Interact();
         }
 
+        if (!inputBlocked && Input.GetKeyDown(KeyCode.Alpha1))
+        {
+            if (player.UsePotion())
+            {
+                message = "Potion used. Health and stamina restored.";
+                SoundManager.Play("pickup");
+            }
+            else
+            {
+                message = "No potions available or already at full health and stamina.";
+            }
+        }
+
         if (player.IsDead)
         {
             message = "You fell. Press R to restart or load a save.";
@@ -228,6 +241,8 @@ public sealed class GameBootstrap : MonoBehaviour
                 quests.CompleteSideQuest();
                 player.GainExperience(50);
                 player.AddGold(50);
+                player.AddPotion(1);
+                SoundManager.Play("quest");
                 message = "Side quest complete! Reward: 50 XP and 50 gold.";
                 SaveGame(false);
             }
@@ -256,12 +271,27 @@ public sealed class GameBootstrap : MonoBehaviour
         quests.AcceptTreasureQuest();
         player.GainExperience(20);
         player.AddGold(25);
+        player.AddPotion(1);
+        player.AddArtifactClue();
+
+        if (index == 1)
+        {
+            player.EquipWeapon(1);
+        }
+        else if (index == 2)
+        {
+            player.EquipArmor(1);
+        }
+
+        SoundManager.Play("pickup");
 
         if (chestsOpened >= chests.Count)
         {
             quests.CompleteTreasureQuest();
             player.GainExperience(75);
             player.AddGold(100);
+            player.AddPotion(2);
+            SoundManager.Play("quest");
             message = "Treasure quest complete! Reward: 75 XP and 100 gold.";
         }
         else
@@ -298,6 +328,7 @@ public sealed class GameBootstrap : MonoBehaviour
             quests.CompleteMainQuest();
             player.GainExperience(100);
             player.AddGold(100);
+            SoundManager.Play("quest");
             sliceComplete = true;
             message = "Artifact claimed! Reward: 100 XP and 100 gold.";
             SaveGame(false);
@@ -335,6 +366,7 @@ public sealed class GameBootstrap : MonoBehaviour
     private void OnPlayerLeveledUp(int level)
     {
         message = "Level up! You are now level " + level + ".";
+        SoundManager.Play("levelup");
         SaveGame(false);
     }
 
@@ -360,6 +392,10 @@ public sealed class GameBootstrap : MonoBehaviour
         data.Level = player.Level;
         data.Experience = player.Experience;
         data.Gold = player.Gold;
+        data.WeaponTier = player.WeaponTier;
+        data.ArmorTier = player.ArmorTier;
+        data.Potions = player.Potions;
+        data.ArtifactClues = player.ArtifactClues;
         data.RuneSolved = runePuzzle != null && runePuzzle.IsSolved;
         data.MainQuestState = (int)quests.MainQuest;
         data.SideQuestState = (int)quests.SideQuest;
@@ -410,7 +446,7 @@ public sealed class GameBootstrap : MonoBehaviour
             return;
         }
 
-        player.Restore(data.Health, data.Stamina, data.Level, data.Experience, data.Gold, new Vector3(data.PlayerX, data.PlayerY, data.PlayerZ));
+        player.Restore(data.Health, data.Stamina, data.Level, data.Experience, data.Gold, data.WeaponTier, data.ArmorTier, data.Potions, data.ArtifactClues, new Vector3(data.PlayerX, data.PlayerY, data.PlayerZ));
         quests.Restore((QuestState)data.MainQuestState, (QuestState)data.SideQuestState, (QuestState)data.TreasureQuestState);
 
         if (runePuzzle != null)
@@ -654,7 +690,7 @@ public sealed class GameBootstrap : MonoBehaviour
 
         DrawHUD();
         DrawQuestTracker();
-        GUI.Label(new Rect(10f, Screen.height - 115f, Screen.width - 20f, 30f), "WASD move | Space attack | Q special | Shift dodge | E interact | Esc menu | F5 save | F9 load");
+        GUI.Label(new Rect(10f, Screen.height - 115f, Screen.width - 20f, 30f), "WASD move | Space attack | Q special | Shift dodge | E interact | 1 potion | Esc menu | F5 save | F9 load");
         GUI.Label(new Rect(10f, Screen.height - 80f, Screen.width - 20f, 70f), message);
 
         if (showRiddle)
@@ -708,13 +744,14 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private void DrawHUD()
     {
-        GUI.Box(new Rect(10f, 10f, 430f, 170f), GUIContent.none);
+        GUI.Box(new Rect(10f, 10f, 430f, 200f), GUIContent.none);
         string hud = "Hero: " + HeroDefinition.DisplayName(player.Hero) + "  Level: " + player.Level +
             "\nHealth: " + player.Health.ToString("0") + "/" + player.MaxHealth.ToString("0") +
             "  Stamina: " + player.Stamina.ToString("0") + "/" + player.MaxStamina.ToString("0") +
             "\nXP: " + player.Experience + "/" + player.ExperienceRequired + "  Gold: " + player.Gold +
+            "\nPotions: " + player.Potions + "  Weapon: " + player.WeaponTier + "  Armor: " + player.ArmorTier + "  Clues: " + player.ArtifactClues +
             "\nRegion: " + region;
-        GUI.Label(new Rect(20f, 20f, 410f, 150f), hud);
+        GUI.Label(new Rect(20f, 20f, 410f, 180f), hud);
     }
 
     private void DrawQuestTracker()

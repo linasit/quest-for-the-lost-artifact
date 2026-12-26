@@ -13,6 +13,10 @@ public class GameSaveData
     public int Level;
     public int Experience;
     public int Gold;
+    public int WeaponTier;
+    public int ArmorTier;
+    public int Potions;
+    public int ArtifactClues;
     public bool RuneSolved;
     public int MainQuestState;
     public int SideQuestState;

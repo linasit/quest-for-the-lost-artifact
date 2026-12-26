@@ -16,7 +16,7 @@
 
 1. Select Warrior, Mage, or Rogue.
 2. Explore the island using WASD or arrow keys.
-3. Use Space for basic attacks, Q for the hero special, and Shift to dodge.
+3. Use Space for basic attacks, Q for the hero special, Shift to dodge, and 1 to use a potion.
 4. Defeat guardians to earn XP and gold.
 5. Visit the blue ranger to accept and complete the side quest.
 6. Open three treasure chests to complete the treasure quest.
@@ -33,12 +33,17 @@
 - Guardians patrol when the player is far away and chase when nearby.
 - The boss has more health, damage, and rewards than normal guardians.
 - Enemy defeats award XP and gold.
+- Potions restore health and stamina and are consumed from inventory.
+- Weapon and armor tiers modify damage, maximum health, and damage reduction.
+- Treasure chests award potions and artifact clues.
+- The boss becomes enraged at half health.
+- Combat, pickup, quest, and level-up sound effects play.
 - Leveling up increases maximum health and restores health and stamina.
 - The side quest cannot complete while a guardian remains active.
 - The treasure quest completes after all three chests are opened.
 - Incorrect riddle answers leave the puzzle unsolved.
 - The main quest completes only after both the rune and boss are completed.
-- Save/load restores hero stats, position, enemy states, chests, rune state, and quest states.
+- Save/load restores hero stats, inventory, equipment, position, enemy states, chests, rune state, and quest states.
 - R reloads the main scene and resets the prototype.
 
 ## Out of scope for this prototype

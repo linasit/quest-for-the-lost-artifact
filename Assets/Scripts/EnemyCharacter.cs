@@ -13,10 +13,13 @@ public sealed class EnemyCharacter : MonoBehaviour
     private PlayerCharacter player;
     private float maxHealth;
     private float damage;
+    private float baseDamage;
     private float speed;
+    private float baseSpeed;
     private float chaseRange;
     private float attackRange;
     private float attackCooldown;
+    private bool enraged;
     private Vector3 spawnPosition;
 
     public void Initialize(PlayerCharacter target, string id, bool boss)
@@ -26,6 +29,7 @@ public sealed class EnemyCharacter : MonoBehaviour
         IsBoss = boss;
         spawnPosition = transform.position;
         attackCooldown = 0f;
+        enraged = false;
         IsDead = false;
 
         if (boss)
@@ -50,6 +54,8 @@ public sealed class EnemyCharacter : MonoBehaviour
         }
 
         Health = maxHealth;
+        baseDamage = damage;
+        baseSpeed = speed;
     }
 
     private void Update()
@@ -102,6 +108,13 @@ public sealed class EnemyCharacter : MonoBehaviour
 
         Health = Mathf.Max(0f, Health - amount);
 
+        if (IsBoss && !enraged && Health <= maxHealth * 0.5f)
+        {
+            enraged = true;
+            speed *= 1.3f;
+            damage *= 1.25f;
+        }
+
         if (Health <= 0f)
         {
             IsDead = true;
@@ -117,6 +130,9 @@ public sealed class EnemyCharacter : MonoBehaviour
         IsDead = dead;
         Health = dead ? 0f : maxHealth;
         attackCooldown = 0f;
+        enraged = false;
+        damage = baseDamage;
+        speed = baseSpeed;
         gameObject.SetActive(!dead);
     }
 
